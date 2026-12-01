@@ -1,0 +1,15 @@
+# Python & environments
+.venv/
+__pycache__/
+*.py[cod]
+.Rhistory
+
+# macOS
+.DS_Store
+
+# Generated datasets, weights, and training outputs
+data/
+runs/
+*.pt
+*.pth
+*.onnx

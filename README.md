@@ -22,17 +22,6 @@ The repository currently includes **7 meme templates** in [`Memes/`](Memes/):
 | [`shock.webp`](Memes/shock.webp) | **Disintegrating Emoji** | Screaming Emoji / Emoji Turning to Dust / "NOOOO" Emoji |
 | [`shocked-black-guy.jpg`](Memes/shocked-black-guy.jpg) | **Shocked Black Guy** | Surprised Black Guy (YouTuber Jslutty) |
 
-## Example Meme-to-Command Mappings (Proposal)
-
-Illustrative mappings proposed to demonstrate how detected memes can trigger IDE and system actions:
-
-| Meme Template | Triggered Action |
-| :--- | :--- |
-| **This is Fine** | Force-compile code |
-| **Success Kid** | Trigger a test suite |
-| **Two Buttons** | Toggle between terminal tabs |
-| **Hide the Pain Harold** | Mute the system |
-
 ## Dataset
 
 Rather than relying on a public dataset, this project uses a custom, self-annotated dataset designed to match real-world desk-setup webcam detection:
