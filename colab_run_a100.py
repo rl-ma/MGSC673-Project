@@ -1,19 +1,27 @@
-"""One-command Google Colab A100 runner for the full MGSC 673 Meme-Driven IDE suite.
+"""One-command Google Colab A100 runner for MGSC 673 Meme Mirror (Pose -> Display Meme).
 
-Usage inside a Google Colab (A100 GPU) cell:
-    !python colab_run_a100.py --use-coco-bg
+Workflow:
+  1. On your laptop (~2 minutes):
+       python src/collect_poses.py
+       zip -r poses.zip data/poses
+     Upload `poses.zip` to Google Drive (e.g., MyDrive/MGSC673/poses.zip) or Colab.
+  2. On Google Colab (A100 GPU):
+       !python colab_run_a100.py --poses-zip /content/drive/MyDrive/MGSC673/poses.zip
 
-What it does end-to-end (~15-25 min on NVIDIA A100 40GB/80GB):
-  1. Verifies NVIDIA CUDA A100 GPU & installs any missing Python dependencies.
-  2. Downloads COCO val2017 (~780 MB, 5,000 real photos) as realistic desk/room backgrounds.
-  3. Generates 2,000 train / 400 val / 400 hard test scenes + augmentation ablation splits + OBB labels.
-  4. Runs all 5 MGSC 673 experiments (Architecture/Scale, Transfer Learning/Freezing,
-     Data Augmentation Ablation, Batch Size & LR Sensitivity, 3-Seed Stability).
-  5. Generates all rubric figures (EDA, Architecture Diagrams, Loss Curves, 8x8 Confusion
-     Matrices, PR Curves, Confidence Sweep, Failure Gallery, Condition Breakdown, Ablation Dashboard).
-  6. Runs Step 5 offline video demo (uses demo/webcam_demo.mp4 if uploaded, else synthetic demo).
-  7. Packages results/, figures/, trained best weights, and demo outputs into
-     `mgsc673_a100_outputs.zip` ready to download back to your Mac!
+What it runs automatically (~5-12 minutes on NVIDIA A100):
+  1. Installs missing packages (`mediapipe`, `scikit-learn`, `opencv-python-headless`).
+  2. Extracts `poses.zip` (if provided) and builds `manifest.csv`.
+  3. Extracts 104-dim MediaPipe Face Blendshapes + Hand-to-Face features.
+  4. Runs all 5 MGSC 673 experiments:
+       - Exp 1: ResNet-50 (V5) vs. ResNet-18 (V5) vs. Landmark MLP vs. Landmark LSTM (T=8)
+       - Exp 2: ResNet-50 Transfer Learning V2 / V3 / V4 / V5 (Transfer_Learning2.ipynb)
+       - Exp 3: Webcam Data Augmentation Ablation (No Aug / Photo / Geo / Full)
+       - Exp 4: MLP Learning Rate & LSTM Window Length (T=4, 8, 12)
+       - Exp 5: 3-Seed Stability (mean +/- std)
+  5. Generates all rubric figures (EDA, Architecture Diagrams, Loss/Acc Curves, 8x8 Confusion
+     Matrices, Grad-CAM XAI, Landmark Feature Importance, Failure Gallery, Ablation Dashboard).
+  6. Generates Step 5 Split-Screen Meme Mirror demo video + keyframe strip from held-out test split.
+  7. Bundles results/, figures/, demo/, and best checkpoints into `mgsc673_meme_mirror_a100_outputs.zip`.
 """
 
 from __future__ import annotations
@@ -25,19 +33,16 @@ import sys
 import zipfile
 from pathlib import Path
 
-import torch
-
 PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 
 def ensure_dependencies() -> None:
-    """Install lightweight missing dependencies in Google Colab without touching Colab's PyTorch/CUDA."""
     required = {
-        "ultralytics": "ultralytics>=8.3",
+        "mediapipe": "mediapipe>=0.10.14",
         "cv2": "opencv-python-headless>=4.10",
+        "sklearn": "scikit-learn>=1.5",
         "yaml": "pyyaml>=6.0",
-        "scipy": "scipy>=1.13",
     }
     to_install = []
     for mod, spec in required.items():
@@ -46,58 +51,61 @@ def ensure_dependencies() -> None:
         except ImportError:
             to_install.append(spec)
     if to_install:
-        print(f"[Colab Setup] Installing missing packages: {to_install}")
+        print(f"[Colab Setup] Installing: {to_install}")
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *to_install])
 
 
-def package_outputs(zip_path: Path) -> Path:
-    """Bundle results, figures, trained best weights, and demo outputs into one downloadable archive."""
-    include_paths = [
-        PROJECT_ROOT / "results",
-        PROJECT_ROOT / "demo",
-    ]
-    # Also include the two primary best checkpoints for local laptop webcam inference
-    weight_candidates = [
-        PROJECT_ROOT / "runs" / "solution1_yolo" / "exp1_yolo11s" / "weights" / "best.pt",
-        PROJECT_ROOT / "runs" / "solution1_yolo" / "exp1_yolo11n" / "weights" / "best.pt",
-        PROJECT_ROOT / "runs" / "solution2_fasterrcnn" / "exp1_frcnn_r50v2_L2" / "best_fasterrcnn.pth",
-    ]
+def extract_poses_zip(zip_path: Path, project_root: Path) -> None:
+    """Unzip poses.zip cleanly into data/poses/ regardless of whether zip contains data/poses or train/val/test."""
+    if not zip_path.exists():
+        raise FileNotFoundError(f"poses zip not found: {zip_path}")
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = zf.namelist()
+        if any(n.startswith("data/poses/") for n in names):
+            zf.extractall(project_root)
+        elif any(n.startswith("poses/") for n in names):
+            zf.extractall(project_root / "data")
+        else:
+            target = project_root / "data" / "poses"
+            target.mkdir(parents=True, exist_ok=True)
+            zf.extractall(target)
+    print(f"[Data] Extracted {zip_path.name} into data/poses/")
 
+
+def package_outputs(zip_path: Path) -> Path:
+    include_dirs = [PROJECT_ROOT / "results", PROJECT_ROOT / "demo"]
+    weights = [
+        PROJECT_ROOT / "runs" / "solution1_cnn" / "exp1_resnet50_V5" / "best_cnn.pth",
+        PROJECT_ROOT / "runs" / "solution2_landmarks" / "exp1_landmarks_mlp" / "best_mlp.pth",
+        PROJECT_ROOT / "runs" / "solution2_landmarks" / "exp1_landmarks_lstm_T8" / "best_lstm.pth",
+    ]
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for base in include_paths:
-            if not base.exists():
-                continue
-            for p in sorted(base.rglob("*")):
-                if p.is_file():
-                    zf.write(p, p.relative_to(PROJECT_ROOT))
-        for wp in weight_candidates:
+        for base in include_dirs:
+            if base.exists():
+                for p in sorted(base.rglob("*")):
+                    if p.is_file():
+                        zf.write(p, p.relative_to(PROJECT_ROOT))
+        for wp in weights:
             if wp.exists():
                 zf.write(wp, wp.relative_to(PROJECT_ROOT))
-
-    size_mb = zip_path.stat().st_size / (1024 * 1024)
-    print(f"[Package] Created {zip_path.name} ({size_mb:.1f} MB) ready for download.")
+    print(f"[Package] Created {zip_path.name} ({zip_path.stat().st_size / (1024 * 1024):.1f} MB)")
     return zip_path
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run full MGSC 673 A100 suite on Google Colab.")
-    parser.add_argument("--use-coco-bg", action="store_true", default=True, help="Use COCO val2017 real backgrounds (default: True).")
-    parser.add_argument("--no-coco-bg", dest="use_coco_bg", action="store_false", help="Skip COCO download and use procedural backgrounds.")
-    parser.add_argument("--train", type=int, default=2000)
-    parser.add_argument("--val", type=int, default=400)
-    parser.add_argument("--test", type=int, default=400)
-    parser.add_argument("--yolo-epochs", type=int, default=35)
-    parser.add_argument("--frcnn-epochs", type=int, default=12)
-    parser.add_argument("--include-rtdetr", action="store_true", help="Also train/benchmark RT-DETR-L Transformer.")
-    parser.add_argument("--fast-smoke", action="store_true", help="Tiny smoke test (2 epochs).")
-    parser.add_argument("--copy-to-drive", type=Path, default=None, help="Optional Google Drive dir (e.g., /content/drive/MyDrive/MGSC673).")
+    parser = argparse.ArgumentParser(description="Run MGSC 673 Meme Mirror A100 suite on Google Colab.")
+    parser.add_argument("--poses-zip", type=Path, default=None, help="Path to poses.zip recorded via src/collect_poses.py.")
+    parser.add_argument("--cnn-epochs", type=int, default=20)
+    parser.add_argument("--lm-epochs", type=int, default=50)
+    parser.add_argument("--cnn-batch", type=int, default=32)
+    parser.add_argument("--copy-to-drive", type=Path, default=None, help="Optional Google Drive backup folder.")
     args = parser.parse_args()
 
     ensure_dependencies()
 
-    from config import DEMO_DIR, REAL_DATA_DIR, RESULTS_DIR, device_summary, get_device
-    from benchmark import run_primary_benchmark
-    from realtime_meme_ide import create_synthetic_demo_video, process_video_offline
+    from collect_poses import rebuild_manifest
+    from config import POSES_DIR, device_summary, get_device
+    from meme_mirror_app import run_offline_test_showcase
     from run_a100_suite import run_suite
 
     dev = get_device()
@@ -105,39 +113,31 @@ def main() -> None:
     if dev.type != "cuda":
         print("WARNING: CUDA GPU not detected! In Colab, go to Runtime -> Change runtime type -> A100 GPU.")
 
-    # 1. Run full 5-experiment A100 ablation suite + primary benchmark & figures
+    if args.poses_zip is not None:
+        extract_poses_zip(args.poses_zip, PROJECT_ROOT)
+
+    if not (POSES_DIR / "manifest.csv").exists():
+        if (POSES_DIR / "train").exists():
+            rebuild_manifest(POSES_DIR)
+        else:
+            raise FileNotFoundError(
+                "No webcam pose dataset found in data/poses/!\n"
+                "Step 1: On your Mac, run `python src/collect_poses.py` (~2 min) and `zip -r poses.zip data/poses`.\n"
+                "Step 2: Upload poses.zip to Colab/Drive and pass `--poses-zip /path/to/poses.zip`."
+            )
+
     run_suite(
-        use_coco_bg=args.use_coco_bg,
-        n_train=args.train,
-        n_val=args.val,
-        n_test=args.test,
-        yolo_epochs=args.yolo_epochs,
-        frcnn_epochs=args.frcnn_epochs,
-        yolo_batch=32,
-        frcnn_batch=16,
-        include_rtdetr=args.include_rtdetr,
-        fast_smoke=args.fast_smoke,
+        poses_dir=POSES_DIR,
+        cnn_epochs=args.cnn_epochs,
+        lm_epochs=args.lm_epochs,
+        cnn_batch=args.cnn_batch,
+        force_reextract=True,
     )
 
-    # 2. Run Step 5 offline video demo (real webcam clip if present, else synthetic demo)
-    real_demo = DEMO_DIR / "webcam_demo.mp4"
-    demo_vid = real_demo if real_demo.exists() else create_synthetic_demo_video()
-    process_video_offline(
-        video_path=demo_vid,
-        output_video=DEMO_DIR / "meme_ide_annotated_demo.mp4",
-        backend="yolo",
-        conf_thresh=0.65,
-        hold_frames=5,
-        cooldown_sec=2.0,
-    )
+    # Generate Step 5 split-screen Webcam | Matched Meme showcase (both MLP and CNN!)
+    run_offline_test_showcase(poses_dir=POSES_DIR, backend="landmarks_mlp")
 
-    # 3. Optional evaluation on real laptop-webcam test split if uploaded
-    if (REAL_DATA_DIR / "images" / "test").exists() and list((REAL_DATA_DIR / "images" / "test").glob("*.jpg")):
-        print("\n[Real Webcam Split] Running sim-to-real test evaluation...")
-        run_primary_benchmark(data_dir=REAL_DATA_DIR, conf=0.50, split="test")
-
-    # 4. Zip all outputs for easy download (and optionally copy to Google Drive)
-    zip_out = package_outputs(PROJECT_ROOT / "mgsc673_a100_outputs.zip")
+    zip_out = package_outputs(PROJECT_ROOT / "mgsc673_meme_mirror_a100_outputs.zip")
     if args.copy_to_drive is not None:
         args.copy_to_drive.mkdir(parents=True, exist_ok=True)
         shutil.copy2(zip_out, args.copy_to_drive / zip_out.name)

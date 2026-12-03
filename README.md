@@ -1,51 +1,48 @@
-# Meme-Driven IDE: Gamifying Developer Workflows via Real-Time Custom Object Detection
+# Meme Mirror & Meme-Driven IDE: Real-Time Facial Expression & Hand-Pose Matching
 
-An individual project for the McGill MMA course **MGSC673**.
+An individual project for the McGill MMA course **MGSC 673 (Introduction to AI & Deep Learning)**.
 
 ## Overview
 
-Traditional software development involves long hours of repetitive keyboard and mouse interactions, which can lead to developer fatigue, monotony, and repetitive strain injuries (RSI), while debugging and running tests can feel tedious.
+When a user makes a recognizable facial expression and hand gesture in front of their laptop webcam, this real-time deep learning application classifies the pose and **displays the matching internet meme photo** side-by-side with the live webcam feed (and can optionally trigger mapped IDE shortcuts via `PyAutoGUI`).
 
-This project explores a playful, hands-free **Meme-Driven Interactive Coding Environment** that gamifies developer workflows. Using a standard webcam feed, a custom deep learning object detection model detects and classifies physical "meme cards" (printed popular internet memes) or memes displayed on a smartphone/secondary screen in real time, translating those visual cues into actionable IDE shortcuts and programming commands.
+Rather than relying on brittle hand-coded rules alone, the project implements and benchmarks **two distinct MGSC 673 deep learning paradigms** on the same multi-session webcam pose dataset:
 
-## Meme Templates (`Memes/`)
+1. **Solution 1 — End-to-End Image Transfer Learning (`ResNet-50` & `YOLOv11s-cls`):** Fine-tunes pretrained CNN backbones directly on RGB webcam frames (mirroring MGSC 673's `Transfer_Learning2.ipynb` Models V2–V5) with **Grad-CAM** visual explanations (Lecture 11 XAI).
+2. **Solution 2 — Geometric Landmark Deep Learning (MediaPipe Face/Hand Landmarks → PyTorch `MLP` & Temporal `LSTM`):** Extracts scale- and background-invariant 3D facial expression blendshapes + hand-to-face geometry and classifies them with a PyTorch Feedforward NN (Lectures 4–5) and a temporal `LSTM` over rolling frame windows (Lecture 10).
 
-The repository currently includes **7 meme templates** in [`Memes/`](Memes/):
+## Target Meme Classes (`Memes/`)
 
-| File | Meme Name | Also Known As / Origin |
-| :--- | :--- | :--- |
-| [`black-guy-pointing-at-head.png`](Memes/black-guy-pointing-at-head.png) | **Roll Safe** | Guy Pointing at His Head (Kayode Ewumi in *Hood Documentary*) |
-| [`cat.webp`](Memes/cat.webp) | **Woman Yelling at a Cat** | Taylor Armstrong (*RHOBH*) & Smudge the Cat |
-| [`clarkson.jpg`](Memes/clarkson.jpg) | **Jeremy Clarkson Driving an Ariel Atom** | *Top Gear* (Series 5, Episode 9) |
-| [`eminem.jpeg`](Memes/eminem.jpeg) | **Eminem Throwing Things** | "Woe, Plague Be Upon Ye" (fan-made *GQ* cover mockup) |
-| [`red-angry-bird.webp`](Memes/red-angry-bird.webp) | **Angry Bird Ear** | Angry Bird Listening / "I'm All Ears" |
-| [`shock.webp`](Memes/shock.webp) | **Disintegrating Emoji** | Screaming Emoji / Emoji Turning to Dust / "NOOOO" Emoji |
-| [`shocked-black-guy.jpg`](Memes/shocked-black-guy.jpg) | **Shocked Black Guy** | Surprised Black Guy (YouTuber Jslutty) |
+The classifier predicts **8 classes**: `neutral` (normal posture) plus the **7 meme poses** whose output photos are stored in [`Memes/`](Memes/):
 
-## Dataset
+| Class ID | File | Meme Displayed | Target Webcam Pose / Expression |
+| :---: | :--- | :--- | :--- |
+| `0` | *(none)* | **Neutral** | Normal coding posture / relaxed face |
+| `1` | [`black-guy-pointing-at-head.png`](Memes/black-guy-pointing-at-head.png) | **Roll Safe** | Index finger pointing to temple + smirk |
+| `2` | [`cat.webp`](Memes/cat.webp) | **Woman Yelling at a Cat** | Finger pointing forward/side + yelling open mouth |
+| `3` | [`clarkson.jpg`](Memes/clarkson.jpg) | **Jeremy Clarkson** | Wide-open shocked/grimace mouth + squinting |
+| `4` | [`eminem.jpeg`](Memes/eminem.jpeg) | **Eminem Throwing** | Hand reaching/throwing forward toward camera |
+| `5` | [`red-angry-bird.webp`](Memes/red-angry-bird.webp) | **Angry Bird Ear** | Hand cupped behind ear (listening pose) |
+| `6` | [`shock.webp`](Memes/shock.webp) | **Disintegrating Emoji** | Both hands raised up + screaming mouth + eyes closed |
+| `7` | [`shocked-black-guy.jpg`](Memes/shocked-black-guy.jpg) | **Shocked Black Guy** | Both hands on sides/back of head + wide eyes + jaw dropped |
 
-Rather than relying on a public dataset, this project uses a custom, self-annotated dataset designed to match real-world desk-setup webcam detection:
+## Quick Start
 
-- **Collection:** Captured via a personal laptop webcam with memes printed on paper or displayed on a smartphone across varied orientations, distances, and lighting conditions.
-- **Classes:** 5 to 10 popular meme templates (7 templates currently stored in [`Memes/`](Memes/)).
-- **Approximate Size:** 15 to 20 annotated images.
-- **Input Variables:** RGB image frames (e.g., `640×640` resolution) from the webcam's field of view.
-- **Target / Output:** Bounding box coordinates `(x, y, width, height)` and the categorical class label for each meme template present in the frame.
+```bash
+# 1. Record 3 short webcam takes per pose (~2 minutes total; zero-leakage session splits!)
+python src/collect_poses.py
 
-## Deep Learning Approach
+# 2. Extract MediaPipe face blendshapes + hand-to-face landmark features
+python src/landmark_features.py
 
-- **Architecture & Transfer Learning:** Uses the **YOLO** family of object detection models. Because training a CNN from scratch on a small custom dataset would cause severe overfitting, pre-trained YOLO weights are fine-tuned via transfer learning.
-- **Data Augmentation:** Evaluates techniques such as random brightness, blur, and rotation to simulate different office lighting conditions and webcam qualities for robust real-time inference.
-- **Evaluation Metrics:** mean Average Precision (**mAP**), Intersection over Union (**IoU**), **precision**, and **recall**.
+# 3. Train & benchmark both solutions (or run full ablation suite on Google Colab A100)
+python colab_run_a100.py
 
-## Real-Time Application & Tech Stack
-
-Beyond test-set evaluation, the trained model powers a real-time interactive **Python** application:
-
-- **OpenCV:** Processes the live webcam feed.
-- **Fine-Tuned YOLO:** Runs real-time object detection inference on incoming frames.
-- **PyAutoGUI:** Maps high-confidence meme detections to system-level keyboard shortcuts or IDE commands.
+# 4. Launch live split-screen Meme Mirror (Webcam | Matched Meme Photo)
+python src/meme_mirror_app.py --model landmarks_mlp
+```
 
 ## Inspiration
 
 - [Instagram Reel](https://www.instagram.com/reel/Ddm5NJHvjQU/?rpxt=MTR3NWJjd2htemNpMw==)
+- Open-source webcam-to-meme projects: `razancodes/emote-meme`, `kristelTech/make_me_a_meme`, `reinesana/MeowCV`
