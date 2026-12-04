@@ -1,0 +1,208 @@
+{
+  "device": "CUDA (NVIDIA L4, 22.0 GB VRAM)",
+  "exp1_architecture": {
+    "ResNet-50 (V5)": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 88.8,
+      "size_mb": 90.04,
+      "train_seconds": 75.78
+    },
+    "ResNet-18 (V5)": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 206.6,
+      "size_mb": 42.73,
+      "train_seconds": 69.42
+    },
+    "Landmark MLP": {
+      "accuracy": 0.8983,
+      "macro_f1": 0.8916,
+      "top2_accuracy": 0.9767,
+      "neutral_ftr": 0.0,
+      "fps": 2058.8,
+      "size_mb": 0.277,
+      "train_seconds": 3.49
+    },
+    "Landmark LSTM (T=8)": {
+      "accuracy": 0.8585,
+      "macro_f1": 0.8186,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 2386.1,
+      "size_mb": 0.971,
+      "train_seconds": 3.68
+    }
+  },
+  "exp2_transfer_learning": {
+    "V4 Scratch": {
+      "accuracy": 0.8917,
+      "macro_f1": 0.8666,
+      "top2_accuracy": 0.9817,
+      "neutral_ftr": 0.84,
+      "fps": 87.5,
+      "size_mb": 90.04,
+      "train_seconds": 77.3
+    },
+    "V2 Frozen (FeatExt)": {
+      "accuracy": 0.8583,
+      "macro_f1": 0.8469,
+      "top2_accuracy": 0.9833,
+      "neutral_ftr": 0.0133,
+      "fps": 87.5,
+      "size_mb": 90.04,
+      "train_seconds": 75.71
+    },
+    "V5 Partial (L3-L4)": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 88.8,
+      "size_mb": 90.04,
+      "train_seconds": 75.78
+    },
+    "V3 Full Fine-Tune": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 87.5,
+      "size_mb": 90.04,
+      "train_seconds": 77.31
+    }
+  },
+  "exp3_augmentation": {
+    "No Aug": {
+      "accuracy": 0.855,
+      "macro_f1": 0.8185,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 87.7,
+      "size_mb": 90.04,
+      "train_seconds": 48.57
+    },
+    "Photo Only": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 89.4,
+      "size_mb": 90.04,
+      "train_seconds": 74.52
+    },
+    "Geo Only": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 89.1,
+      "size_mb": 90.04,
+      "train_seconds": 48.72
+    },
+    "Full Webcam Aug": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 88.8,
+      "size_mb": 90.04,
+      "train_seconds": 75.78
+    }
+  },
+  "exp4_hyperparams": {
+    "MLP lr=1e-4": {
+      "accuracy": 0.9683,
+      "macro_f1": 0.9679,
+      "top2_accuracy": 0.9983,
+      "neutral_ftr": 0.0,
+      "fps": 1930.8,
+      "size_mb": 0.277,
+      "train_seconds": 3.5
+    },
+    "MLP lr=1e-3": {
+      "accuracy": 0.8983,
+      "macro_f1": 0.8916,
+      "top2_accuracy": 0.9767,
+      "neutral_ftr": 0.0,
+      "fps": 2058.8,
+      "size_mb": 0.277,
+      "train_seconds": 3.49
+    },
+    "MLP lr=1e-2": {
+      "accuracy": 0.7117,
+      "macro_f1": 0.6586,
+      "top2_accuracy": 0.9483,
+      "neutral_ftr": 0.0,
+      "fps": 1944.3,
+      "size_mb": 0.277,
+      "train_seconds": 3.4
+    },
+    "LSTM T=4": {
+      "accuracy": 0.8837,
+      "macro_f1": 0.861,
+      "top2_accuracy": 0.9722,
+      "neutral_ftr": 0.0,
+      "fps": 2350.9,
+      "size_mb": 0.971,
+      "train_seconds": 3.67
+    },
+    "LSTM T=8": {
+      "accuracy": 0.8585,
+      "macro_f1": 0.8186,
+      "top2_accuracy": 1.0,
+      "neutral_ftr": 0.0,
+      "fps": 2386.1,
+      "size_mb": 0.971,
+      "train_seconds": 3.68
+    },
+    "LSTM T=12": {
+      "accuracy": 0.8594,
+      "macro_f1": 0.8245,
+      "top2_accuracy": 0.9883,
+      "neutral_ftr": 0.0,
+      "fps": 2302.1,
+      "size_mb": 0.971,
+      "train_seconds": 3.24
+    }
+  },
+  "exp5_multiseed": {
+    "seeds": [
+      42,
+      123,
+      2026
+    ],
+    "resnet50_V5": {
+      "accuracy": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "macro_f1": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "neutral_ftr": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    },
+    "landmark_mlp": {
+      "accuracy": {
+        "mean": 0.8411,
+        "std": 0.0407
+      },
+      "macro_f1": {
+        "mean": 0.8214,
+        "std": 0.0496
+      },
+      "neutral_ftr": {
+        "mean": 0.0,
+        "std": 0.0
+      }
+    }
+  }
+}

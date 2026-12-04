@@ -220,9 +220,10 @@ def plot_confusion_matrices(evals: List[Tuple[str, Dict[str, object]]], out_path
                 if v > 0:
                     ax.text(c, r, str(v), ha="center", va="center", color="white" if cm_norm[r, c] > 0.55 else "#0f172a", fontsize=8.5, fontweight="bold")
 
-    fig.colorbar(im, ax=axes.ravel().tolist(), shrink=0.82, label="Row-Normalized Recall")
-    fig.suptitle("8x8 Confusion Matrices on Strictly Held-Out Unseen Session Test Split", fontsize=13.5, fontweight="bold")
-    fig.tight_layout()
+    fig.subplots_adjust(left=0.07, right=0.91, top=0.84, bottom=0.22, wspace=0.35)
+    cbar_ax = fig.add_axes([0.93, 0.22, 0.015, 0.62])
+    fig.colorbar(im, cax=cbar_ax, label="Row-Normalized Recall")
+    fig.suptitle("8x8 Confusion Matrices on Strictly Held-Out Unseen Session Test Split", fontsize=13.5, fontweight="bold", y=0.97)
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
 

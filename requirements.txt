@@ -1,14 +1,13 @@
-torch>=2.5
-torchvision>=0.20
-ultralytics>=8.3
+# Core dependencies (notebook evaluation, figures & live browser demo)
+torch>=2.1.0
+numpy>=1.26.0
+pandas>=2.1.0
+matplotlib>=3.8.0
+Pillow>=10.0.0
+scikit-learn>=1.4.0
+
+# Optional: full GPU retraining & MediaPipe landmark extraction (RUN_FULL_A100_SUITE=True)
+torchvision>=0.16.0
 mediapipe>=0.10.14
-opencv-python>=4.10
-matplotlib>=3.9
-pillow>=10.0
+opencv-python-headless>=4.9.0
 pyyaml>=6.0
-scipy>=1.13
-scikit-learn>=1.5
-numpy>=2.0
-pandas>=2.2
-# Optional for IDE shortcut triggers (--enable-ide-shortcuts in src/meme_mirror_app.py):
-# pyautogui>=0.9.54

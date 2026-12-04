@@ -1,0 +1,7 @@
+{
+  "backend": "landmarks_mlp",
+  "frames_rendered": 96,
+  "smoothed_accuracy": 0.8229,
+  "output_video": "demo/meme_mirror_test_demo.mp4",
+  "output_strip": "results/figures/meme_mirror_demo_strip.png"
+}

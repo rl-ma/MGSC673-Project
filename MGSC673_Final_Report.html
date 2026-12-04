@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MGSC 673 Final Project Report — Meme Mirror</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0f2529;
+    --teal: #06525c;
+    --teal-soft: #2a6d76;
+    --muted: #4b6166;
+    --paper: #ffffff;
+    --canvas: #e7ecea;
+    --tint: #f3f7f6;
+    --line: rgba(6, 82, 92, 0.16);
+    --line-strong: rgba(6, 82, 92, 0.34);
+    --ok: #0b6e4f;
+    --warn: #b42318;
+    --font-display: "Gabarito", system-ui, sans-serif;
+    --font-body: "Figtree", system-ui, sans-serif;
+    --font-mono: "DM Mono", ui-monospace, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 8.5pt;
+    line-height: 1.34;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Preview toolbar (hidden automatically when printing to PDF) */
+  .preview-bar {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--teal); color: #f7f9f8;
+    padding: 10px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    font-size: 13px;
+    box-shadow: 0 2px 12px rgba(6, 82, 92, 0.22);
+  }
+  .preview-bar strong { font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+  .preview-bar span { opacity: 0.88; }
+  .preview-bar button {
+    background: #f7f9f8; color: var(--teal); border: none; border-radius: 7px;
+    padding: 7px 14px; font-family: var(--font-body); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .preview-bar button:hover { background: #e1ece9; }
+
+  /* Exact US Letter sheets on screen so layout matches PDF 1:1 */
+  .sheet {
+    width: 8.5in;
+    min-height: 11in;
+    margin: 22px auto;
+    background: var(--paper);
+    padding: 0.40in 0.48in 0.38in;
+    box-shadow: 0 10px 34px rgba(6, 36, 42, 0.14);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sheet-running {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-mono); font-size: 7pt; color: var(--muted);
+    padding-bottom: 4px; margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sheet-footer {
+    margin-top: auto;
+    padding-top: 5px;
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-mono); font-size: 7pt; color: var(--muted);
+  }
+
+  /* Title Masthead (Page 1) */
+  .masthead {
+    border-bottom: 2px solid var(--teal);
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .kicker {
+    font-family: var(--font-mono); font-size: 7.4pt; font-weight: 500;
+    color: var(--teal-soft); letter-spacing: 0.04em; text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  h1 {
+    font-family: var(--font-display); font-size: 18pt; font-weight: 600;
+    line-height: 1.08; letter-spacing: -0.03em; color: var(--teal);
+    margin: 0 0 4px;
+  }
+  .subtitle {
+    font-size: 9.2pt; color: var(--muted); margin: 0 0 6px; line-height: 1.3;
+  }
+  .meta-line {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    font-family: var(--font-mono); font-size: 7.4pt; color: var(--ink);
+  }
+  .meta-line span b { color: var(--teal); font-weight: 500; }
+
+  /* Executive KPI Strip */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px;
+    margin-bottom: 9px;
+  }
+  .kpi {
+    background: var(--tint); border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 8px;
+  }
+  .kpi .val {
+    font-family: var(--font-display); font-size: 13pt; font-weight: 600;
+    color: var(--teal); line-height: 1.08;
+  }
+  .kpi .lbl { font-size: 7pt; color: var(--muted); margin-top: 1.5px; line-height: 1.2; }
+
+  /* Headings */
+  h2 {
+    font-family: var(--font-display); font-size: 11.2pt; font-weight: 600;
+    letter-spacing: -0.02em; color: var(--teal);
+    margin: 8px 0 4px; padding-bottom: 2px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  h2:first-of-type { margin-top: 0; }
+  h3 {
+    font-family: var(--font-display); font-size: 9pt; font-weight: 600;
+    color: var(--ink); margin: 6px 0 3px;
+  }
+
+  p { margin: 0 0 4.5px; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 5px; padding-left: 15px; }
+  li { margin-bottom: 2px; }
+  li strong { color: var(--ink); }
+
+  code {
+    font-family: var(--font-mono); font-size: 7.5pt;
+    background: var(--tint); color: var(--teal);
+    padding: 0.5px 3px; border-radius: 3px;
+  }
+
+  /* Callout box */
+  .callout {
+    background: var(--tint);
+    border-left: 3px solid var(--teal);
+    border-top: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 6px 6px 0;
+    padding: 5px 9px;
+    margin: 5px 0 6px;
+    font-size: 7.9pt;
+    line-height: 1.32;
+  }
+  .callout strong { color: var(--teal); }
+
+  /* Two-column micro-grids */
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; align-items: start; }
+  .cols-2-wide { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 9px; align-items: start; }
+  .cols-2 > *, .cols-2-wide > * { min-width: 0; }
+
+  /* Tables */
+  table {
+    width: 100%; border-collapse: collapse; margin: 4px 0 6px;
+    font-size: 7.2pt; line-height: 1.24;
+    break-inside: avoid;
+  }
+  th {
+    background: var(--teal); color: #f7f9f8;
+    font-family: var(--font-display); font-weight: 500;
+    text-align: left; padding: 3.5px 5px;
+    border: 1px solid var(--teal);
+  }
+  td {
+    padding: 3px 5px; border-bottom: 1px solid var(--line);
+    border-left: 1px solid rgba(6, 82, 92, 0.07);
+    border-right: 1px solid rgba(6, 82, 92, 0.07);
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #fafcfb; }
+  tr.hl td { background: #e8f2f1; font-weight: 600; }
+  .num { text-align: right; font-family: var(--font-mono); font-size: 7pt; white-space: nowrap; }
+  .good { color: var(--ok); font-weight: 600; }
+  .bad { color: var(--warn); font-weight: 600; }
+
+  /* Figures */
+  figure {
+    margin: 5px 0 6px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #ffffff;
+    break-inside: avoid;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    border-radius: 3px;
+  }
+  figcaption {
+    font-size: 7.3pt;
+    color: var(--muted);
+    margin-top: 3.5px;
+    line-height: 1.26;
+  }
+  figcaption strong { color: var(--teal); }
+
+  /* Tag pills */
+  .tag {
+    display: inline-block; font-family: var(--font-mono); font-size: 6.5pt;
+    padding: 0.5px 4px; border-radius: 3px; font-weight: 500;
+    background: #e1efed; color: var(--teal); margin-right: 3px;
+  }
+  .tag--ext { background: #f3ece1; color: #7c4a03; }
+
+  /* Compact info cards */
+  .card {
+    background: var(--tint); border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 8px; margin-bottom: 6px; break-inside: avoid;
+    font-size: 8.1pt; line-height: 1.3;
+  }
+  .card h3 { margin-top: 0; margin-bottom: 3px; color: var(--teal); font-size: 8.8pt; }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+
+  /* Native crisp architecture diagram (Figure 2) */
+  .arch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .arch-col {
+    background: #fafcfb; border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: 4.5px 6px; display: flex; flex-direction: column; align-items: stretch;
+  }
+  .arch-col-title {
+    font-family: var(--font-display); font-size: 8pt; font-weight: 600;
+    color: var(--teal); text-align: center; padding-bottom: 2.5px; margin-bottom: 3px;
+    border-bottom: 1px solid var(--line);
+  }
+  .arch-box {
+    background: #ffffff; border: 1px solid var(--line-strong); border-radius: 4px;
+    padding: 2.5px 4.5px; text-align: center; font-size: 6.7pt; line-height: 1.18; color: var(--ink);
+  }
+  .arch-box strong { color: var(--teal); display: block; font-size: 7pt; }
+  .arch-box.is-frozen { background: #f1f4f4; border-style: dashed; color: var(--muted); }
+  .arch-box.is-frozen strong { color: var(--muted); }
+  .arch-box.is-tuned { background: #e6f2f0; border: 1.2px solid var(--teal); }
+  .arch-box.is-out { background: var(--teal); border-color: var(--teal); color: #f7f9f8; }
+  .arch-box.is-out strong { color: #ffffff; }
+  .arch-arrow {
+    text-align: center; font-size: 7.2pt; line-height: 0.85; color: var(--teal-soft);
+    margin: 1px 0; font-weight: 700;
+  }
+  .arch-split { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+
+  /* Page-2 compact helpers so all 4 table rows + footer fit with breathing room */
+  .card-compact { padding: 5px 7px; margin-bottom: 4px; font-size: 7.75pt; line-height: 1.25; }
+  .card-compact h3 { margin-bottom: 2px; font-size: 8.5pt; }
+  .list-compact { font-size: 7.75pt; line-height: 1.25; margin-bottom: 4px; }
+  .list-compact li { margin-bottom: 2px; }
+  .table-compact { font-size: 6.8pt; line-height: 1.18; margin: 3px 0 4px; }
+  .table-compact th { padding: 2.5px 4px; }
+  .table-compact td { padding: 2.5px 4px; }
+
+  /* Exact print pagination */
+  @page {
+    size: letter portrait;
+    margin: 0;
+  }
+  @media print {
+    html, body { background: #ffffff; }
+    .preview-bar { display: none !important; }
+    .sheet {
+      width: 8.5in;
+      height: 11in;
+      margin: 0;
+      box-shadow: none;
+      page-break-after: always;
+      break-after: page;
+      overflow: hidden;
+    }
+    .sheet:last-of-type {
+      page-break-after: auto;
+      break-after: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="preview-bar">
+  <div>
+    <strong>MGSC 673 Final Report — HTML Print Preview (6 Pages, US Letter)</strong>
+    <span> · Review content, figures &amp; pagination, then confirm for PDF export</span>
+  </div>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<!-- ====================================================================== -->
+<!-- PAGE 1: MASTHEAD, SECTION 1 (PROBLEM & MOTIVATION), SECTION 2 (DATA)   -->
+<!-- ====================================================================== -->
+<section class="sheet">
+  <header class="masthead">
+    <div class="kicker">MGSC 673 · Introduction to AI &amp; Deep Learning · Desautels Faculty of Management, McGill University</div>
+    <h1>Meme Mirror: Real-Time Facial Expression &amp; Hand-Pose Meme Matching</h1>
+    <p class="subtitle">Comparing End-to-End Transfer Learning CNNs Against Geometric Landmark Neural Networks Under Strict Multi-Session Generalization</p>
+    <div class="meta-line">
+      <span><b>Course:</b> MGSC 673 (Prof. Sameer Borwankar)</span>
+      <span><b>Submission:</b> December 4, 2026</span>
+      <span><b>Repo:</b> <a href="https://github.com/rl-ma/MGSC673-Project" style="color:var(--teal);text-decoration:none;">github.com/rl-ma/MGSC673-Project</a></span>
+      <span><b>Live App:</b> <a href="https://rl-ma-meme-mirror.hf.space" style="color:var(--teal);text-decoration:none;">rl-ma-meme-mirror.hf.space</a></span>
+    </div>
+  </header>
+
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="val">1,744</div>
+      <div class="lbl">Balanced webcam frames<br>(8 classes × 218 frames)</div>
+    </div>
+    <div class="kpi">
+      <div class="val">100.0%</div>
+      <div class="lbl">Unseen Session 3 test acc<br>(ResNet-50 &amp; ResNet-18 V5)</div>
+    </div>
+    <div class="kpi">
+      <div class="val">0.00%</div>
+      <div class="lbl">Neutral False-Trigger Rate<br>(zero stray meme pop-ups)</div>
+    </div>
+    <div class="kpi">
+      <div class="val">19 Runs</div>
+      <div class="lbl">5 controlled GPU ablations<br>(NVIDIA L4, 22 GB VRAM)</div>
+    </div>
+  </div>
+
+  <h2>1. Problem and Motivation</h2>
+  <p>
+    Internet reaction memes encode universally recognizable combinations of facial expressions and hand gestures—such as tapping an index finger to the temple (<em>Roll Safe</em>), cupping a hand behind the ear (<em>Angry Bird Ear</em>), reaching an open palm forward (<em>Eminem Throwing</em>), or placing both hands on the head with a dropped jaw (<em>Shocked Black Guy</em>). Yet translating unconstrained laptop webcam video into reliable real-time pose recognition presents genuine deep learning challenges: subtle intra-person facial cues, partial hand-over-face occlusion, lighting and camera-angle drift across sessions, and the usability imperative that a relaxed neutral face must never misfire.
+  </p>
+  <p>
+    In this project, we design, train, and systematically benchmark deep learning pipelines for <strong>Meme Mirror</strong>: an 8-class real-time computer vision system (<code>Neutral</code> + 7 target memes) that classifies a user's live facial expression and hand pose and displays the matching meme photo side-by-side in an interactive web application. Beyond achieving strong test accuracy, our central scientific question compares two fundamentally different MGSC 673 modeling paradigms on identical strictly unseen webcam sessions: <strong>Solution 1 (pixel-space CNN transfer learning)</strong> versus <strong>Solution 2 (104-dimensional MediaPipe geometric landmarks fed into PyTorch MLP and LSTM networks)</strong>.
+  </p>
+  <div class="callout">
+    <strong>Focused Evolution from Approved Proposal:</strong> Our approved proposal targeted real-time 8-class webcam meme recognition (7 memes + <code>Neutral</code>) with transfer learning and webcam augmentation ablations. During early prototyping, we refined the interaction from holding up printed meme cards to directly classifying the user's <em>own</em> live facial expression and hand gesture and mirroring the matching meme side-by-side (retiring OS keyboard macro triggers so the live app stays strictly read-only and safe). The core 8-class formulation, zero-leakage multi-session dataset design, and controlled ablation roadmap remain directly aligned with the proposal.
+  </div>
+
+  <h2>2. Data</h2>
+  <p>
+    <strong>Collection &amp; Zero-Leakage Session Protocol:</strong> Because public datasets do not pair these 7 specific meme gestures under realistic desk webcam conditions, we built a zero-dependency browser WebRTC collector (<code>src/collect_poses_web.py</code>) and recorded <strong>1,744 real RGB webcam frames</strong> cleanly balanced across all 8 classes (<strong>218 frames per class</strong>, archived in <code>poses.zip</code>, 61 MB, with exact index <code>data/poses/manifest.csv</code>). A common pitfall on webcam video is randomly splitting individual frames, which leaks near-identical consecutive frames (0.1s apart) into the test set and artificially inflates accuracy. We prevent temporal leakage via a strict <strong>3-session split</strong>:
+  </p>
+  <ul>
+    <li><strong>Session 1 (<code>s01</code>):</strong> 100% assigned to <code>train</code> (75 frames × 8 classes = <strong>600 frames</strong>).</li>
+    <li><strong>Session 2 (<code>s02</code>):</strong> First 60% → <code>train</code> (<strong>360 frames</strong>), middle <strong>10% dropped as a temporal buffer gap</strong>, final 30% → <code>val</code> (<strong>184 frames</strong>).</li>
+    <li><strong>Session 3 (<code>s03</code>):</strong> Recorded separately under shifted camera distance, head angle, and desk lighting → <strong>100% strictly held-out <code>test</code> set</strong> (75 frames × 8 classes = <strong>600 frames</strong>).</li>
+  </ul>
+
+  <p>
+    <strong>Preprocessing &amp; Asset Hygiene:</strong> For Solution 1 (CNNs), frames are resized to <code>224×224</code> RGB and normalized using ImageNet channel statistics (<code>mean=[0.485, 0.456, 0.406]</code>, <code>std=[0.229, 0.224, 0.225]</code>); training applies online webcam augmentations (<code>RandomHorizontalFlip</code>, <code>RandomAffine ±14°/±8%/0.86–1.14×</code>, <code>ColorJitter</code>, <code>GaussianBlur</code>, <code>RandomErasing</code>). For Solution 2, MediaPipe Tasks extracts <strong>104 background- and scale-invariant geometric features</strong> per frame (52 facial blendshapes + 7 face scalars + 44 hand-to-face normalized coordinates/ratios), Z-score standardized strictly using <code>train</code> mean and standard deviation applied identically to <code>val</code> and <code>test</code>. Visual inspection of <code>Memes/</code> also revealed white letterbox bars on <code>cat.webp</code> (<code>2000×1500 → 2000×1011</code>) and transparency on <code>shock.webp</code>; both are trimmed and composited cleanly in memory before rendering.
+  </p>
+
+  <figure style="margin: 4px 0;">
+    <img src="results/figures/eda_pose_dataset.png" alt="Dataset EDA and multi-session sample frames" style="max-height: 1.72in; max-width: 100%; width: auto; margin: 0 auto;" />
+    <figcaption><strong>Figure 1 — Multi-Session Dataset EDA:</strong> Perfectly balanced class distribution across <code>train</code> (960), <code>val</code> (184), and strictly unseen <code>test</code> (600) splits (1,744 total frames), alongside representative webcam pose frames across all 8 target classes.</figcaption>
+  </figure>
+
+  <div class="sheet-footer">
+    <span>MGSC 673 Individual Deep Learning Project · Meme Mirror</span>
+    <span>Page 1 of 6</span>
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- PAGE 2: SECTION 3 (APPROACH, ARCHITECTURES, PADDING/POOLING/ACTIVATIONS) -->
+<!-- ====================================================================== -->
+<section class="sheet">
+  <div class="sheet-running">
+    <span>MGSC 673 FINAL REPORT · MEME MIRROR</span>
+    <span>SECTION 3 · APPROACH &amp; ARCHITECTURE</span>
+  </div>
+
+  <h2>3. Approach</h2>
+  <p>
+    We deliberately investigate two complementary deep learning paradigms mapped directly to MGSC 673 course concepts (with out-of-textbook extensions explicitly tagged):
+  </p>
+
+  <div class="cols-2">
+    <div class="card card-compact">
+      <h3>Solution 1: Pixel-Space Transfer Learning CNNs</h3>
+      <p><span class="tag">IN-COURSE</span> Lectures 6–8 (<code>Transfer_Learning2.ipynb</code> V2–V5)<br><span class="tag tag--ext">EXTENSION</span> Online webcam augs, label smoothing, <code>bf16</code> AMP, Grad-CAM</p>
+      <p>
+        Fine-tunes pretrained <strong>ResNet-50</strong> (<code>IMAGENET1K_V2</code>, 23.52M params) and lighter <strong>ResNet-18</strong> (<code>IMAGENET1K_V1</code>, 11.18M params) with a custom classifier head (<code>Dropout(0.3) → Linear(2048/512, 8)</code>). Following <code>Transfer_Learning2.ipynb</code>, we compare four transfer strategies: <code>V4_scratch</code> (random weights), <code>V2_frozen</code> (classifier head only), <code>V5_partial</code> (freeze <code>conv1</code>–<code>layer2</code>; fine-tune <code>layer3</code>, <code>layer4</code>, <code>fc</code> — 22.08M trainable), and <code>V3_full</code> (all layers).
+      </p>
+    </div>
+    <div class="card card-compact">
+      <h3>Solution 2: Geometric Landmark MLP &amp; LSTM</h3>
+      <p><span class="tag">IN-COURSE</span> Lectures 4–5 (<code>Feedforward_version4.ipynb</code>) &amp; Lecture 10 (LSTM)<br><span class="tag tag--ext">EXTENSION</span> MediaPipe 104-dim features, landmark jitter + hand-drop</p>
+      <p>
+        Compresses each frame into <strong>104 named face/hand landmarks</strong>—discarding room background entirely—and trains: <strong>(2A) <code>LandmarkMLP</code></strong> (<code>104→256→128→64→8</code>, <code>BatchNorm1d</code>, Xavier uniform init, <code>Dropout(0.30/0.15)</code>, <strong>69,448 params / 0.28 MB</strong>, 325× smaller than ResNet-50); and <strong>(2B) <code>LandmarkLSTM</code></strong> (2-layer <code>nn.LSTM(104, 128)</code> + <code>LayerNorm</code> + linear head, <strong>253,192 params / 0.97 MB</strong>) over rolling <code>T</code>-frame windows (<code>T=4, 8, 12</code>) sliced strictly within sessions.
+      </p>
+    </div>
+  </div>
+
+  <figure style="padding: 6px; margin: 4px 0;">
+    <div class="arch-grid">
+      <!-- Solution 1 -->
+      <div class="arch-col">
+        <div class="arch-col-title">Solution 1 · End-to-End Vision CNN (ResNet-50 / 18)</div>
+        <div class="arch-box">
+          <strong>Webcam Frame → 224×224 RGB + ImageNet Norm</strong>
+          Online Webcam Augs (Flip, Affine ±14°, ColorJitter, Blur, Erase)
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box is-frozen">
+          <strong>Early Stem &amp; Blocks: conv1 (7×7, pad=3), MaxPool, L1–L2</strong>
+          FROZEN generic edge/texture filters (ReLU + BatchNorm2d)
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box is-tuned">
+          <strong>Upper Residual Blocks: layer3 &amp; layer4 [FINE-TUNED · V5]</strong>
+          3×3 convs (pad=1, stride=2) + ReLU · Grad-CAM hook on <code>layer4[-1]</code>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box">
+          <strong>AdaptiveAvgPool2d(1×1) → Dropout(0.3) → Linear(2048→8)</strong>
+          CrossEntropyLoss (ls=0.05) · Adam (lr=3e-4) · bf16 AMP
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box is-out">
+          <strong>Softmax + Majority-Vote Filter → Display Matched Meme</strong>
+          100.0% Acc · 0.00% Neutral FTR · 90.04 MB (R50) / 42.73 MB (R18)
+        </div>
+      </div>
+
+      <!-- Solution 2 -->
+      <div class="arch-col">
+        <div class="arch-col-title">Solution 2 · Geometric Landmarks → MLP &amp; LSTM</div>
+        <div class="arch-box">
+          <strong>Webcam Frame → MediaPipe Face + Hand Landmarkers</strong>
+          Extracts 3D facial blendshapes + hand-to-face coordinates
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box is-tuned">
+          <strong>104-Dim Background-Invariant Feature Vector</strong>
+          52 face blendshapes + 7 face scalars + 44 hand geometry ratios<br>
+          Z-score standardized strictly on <code>train</code> mean/std (Lecture 5)
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-split">
+          <div class="arch-box is-tuned">
+            <strong>2A: LandmarkMLP</strong>
+            104→256→128→64→8<br>
+            BN + LeakyReLU(0.1)<br>
+            Xavier · Dropout(0.3)<br>
+            <em>69.4K params · 0.28 MB</em>
+          </div>
+          <div class="arch-box">
+            <strong>2B: LandmarkLSTM</strong>
+            2-Layer nn.LSTM (H=128)<br>
+            Sigmoid/Tanh gates<br>
+            Rolling T=4, 8, 12 frames<br>
+            <em>253.2K params · 0.97 MB</em>
+          </div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box is-out">
+          <strong>Softmax + Permutation Feature Importance (Lecture 11)</strong>
+          Up to 96.83% Acc (MLP lr=1e-4) · 0.00% FTR · 325× smaller than R50
+        </div>
+      </div>
+    </div>
+    <figcaption><strong>Figure 2 — Dual-Paradigm System Architectures:</strong> Crisp architectural comparison of Solution 1 (end-to-end <code>224×224</code> ResNet-50/18 V5 partial fine-tuning with Grad-CAM) versus Solution 2 (104-dim MediaPipe landmarks feeding a PyTorch Feedforward MLP and 2-layer temporal LSTM).</figcaption>
+  </figure>
+
+  <h3 style="margin: 4px 0 2px;">Key Architectural Design Choices: Padding, Pooling, Activations &amp; Why Not YOLO</h3>
+  <ul class="list-compact">
+    <li><strong>CNN Zero-Padding &amp; Pooling (Lectures 6–7):</strong> ResNet's stem <code>conv1</code> uses <code>7×7, stride=2, padding=3</code> to cleanly halve <code>224×224 → 112×112</code>, followed by early <strong>Max Pooling</strong> (<code>MaxPool2d(3, stride=2, padding=1)</code> → <code>56×56</code>) for local translation invariance. Every residual <code>3×3</code> convolution uses <code>padding=1</code> ("same" padding) so raised hands near frame borders are preserved and residual skip connections (<code>out + identity</code>) align cleanly, while inter-stage downsampling (<code>56→28→14→7</code>) uses <code>stride=2</code> convolutions. Before the classifier head, <strong>Global Average Pooling</strong> (<code>AdaptiveAvgPool2d((1,1))</code>) compresses <code>7×7×2048</code> into a <code>2048</code>-dim vector, avoiding a 100K-input dense layer that would overfit on 960 training frames.</li>
+    <li><strong>Activation Functions (Lectures 4–10):</strong> ResNet-50/18 uses <strong><code>ReLU</code></strong> after every <code>Conv+BatchNorm</code> block and skip addition to stay aligned with pretrained ImageNet weights. <code>LandmarkMLP</code> uses <strong><code>LeakyReLU(0.1)</code></strong> after each hidden layer to prevent "dying ReLU" neurons on negative Z-score standardized features. <code>LandmarkLSTM</code> relies on internal <strong><code>Sigmoid</code></strong> gates (forget/input/output in <code>[0,1]</code>) and <strong><code>Tanh</code></strong> state activations (<code>[-1,1]</code>). All models emit raw logits into <code>nn.CrossEntropyLoss</code> (internal <code>LogSoftmax</code>) during training and apply <strong><code>Softmax</code></strong> at inference for confidence thresholding.</li>
+    <li><strong>Why ResNet + MediaPipe Landmarks Instead of YOLO?</strong> YOLO excels at multi-object bounding-box localization (<code>x, y, w, h</code>, IoU/mAP). Meme Mirror always features a single centered webcam user whose label depends on fine-grained facial expressions (e.g., grimace vs. jaw drop) plus subtle hand-to-face offsets (finger at temple vs. hand behind ear). Whole-frame CNNs and 3D facial/hand landmarks model these subtle cues directly without manually annotating 1,744 bounding boxes. YOLO would be the ideal front-end only if scaling to multi-person scenes or cluttered card detection.</li>
+  </ul>
+
+  <h3 style="margin: 4px 0 2px;">Training &amp; Hyperparameter Configuration</h3>
+  <table class="table-compact">
+    <thead>
+      <tr>
+        <th>Model Family</th>
+        <th>Pretrained / Init</th>
+        <th>Frozen / Trainable</th>
+        <th>Activations &amp; Pooling</th>
+        <th>Loss &amp; Optimizer</th>
+        <th>Batch / Epochs</th>
+        <th>Regularization</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Sol 1: ResNet-50 (V5)</strong></td>
+        <td><code>IMAGENET1K_V2</code></td>
+        <td>Freeze <code>conv1–L2</code>; train <code>L3, L4, fc</code> (22.08M)</td>
+        <td><code>ReLU</code>, <code>pad=3/1</code>, <code>MaxPool</code>, <code>AvgPool</code>, <code>Softmax</code></td>
+        <td><code>CE (ls=0.05)</code>; <code>Adam</code> <code>3e-4</code> + Cosine</td>
+        <td class="num">32 / 20</td>
+        <td><code>Dropout(0.3)</code>, Full Webcam Aug, <code>wd=1e-4</code></td>
+      </tr>
+      <tr>
+        <td><strong>Sol 1: ResNet-18 (V5)</strong></td>
+        <td><code>IMAGENET1K_V1</code></td>
+        <td>Freeze <code>conv1–L2</code>; train <code>L3, L4, fc</code> (10.50M)</td>
+        <td><code>ReLU</code>, <code>pad=3/1</code>, <code>MaxPool</code>, <code>AvgPool</code>, <code>Softmax</code></td>
+        <td><code>CE (ls=0.05)</code>; <code>Adam</code> <code>3e-4</code> + Cosine</td>
+        <td class="num">32 / 20</td>
+        <td><code>Dropout(0.3)</code>, Full Webcam Aug, <code>wd=1e-4</code></td>
+      </tr>
+      <tr>
+        <td><strong>Sol 2A: Landmark MLP</strong></td>
+        <td>Xavier Uniform</td>
+        <td>All trainable (69,448)</td>
+        <td><code>LeakyReLU(0.1)</code>, <code>Softmax</code></td>
+        <td><code>CE (ls=0.05)</code>; <code>Adam</code> <code>1e-3 → 1e-4</code> + Cosine</td>
+        <td class="num">64 / 50</td>
+        <td><code>BatchNorm1d</code>, <code>Dropout(0.3)</code>, jitter + hand-drop</td>
+      </tr>
+      <tr>
+        <td><strong>Sol 2B: Landmark LSTM</strong></td>
+        <td>Xavier Head</td>
+        <td>All trainable (253,192)</td>
+        <td><code>Sigmoid</code> gates, <code>Tanh</code> state, <code>Softmax</code></td>
+        <td><code>CE (ls=0.05)</code>; <code>Adam</code> <code>1e-3</code> + Cosine</td>
+        <td class="num">64 / 50</td>
+        <td>Recurrent <code>Dropout(0.3)</code>, <code>LayerNorm</code>, jitter</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="sheet-footer">
+    <span>MGSC 673 Individual Deep Learning Project · Meme Mirror</span>
+    <span>Page 2 of 6</span>
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- PAGE 3: SECTION 4 (EXPERIMENTS & RESULTS — PART 1)                     -->
+<!-- ====================================================================== -->
+<section class="sheet">
+  <div class="sheet-running">
+    <span>MGSC 673 FINAL REPORT · MEME MIRROR</span>
+    <span>SECTION 4 · EXPERIMENTS &amp; RESULTS (1/2)</span>
+  </div>
+
+  <h2>4. Experiments and Results</h2>
+  <p>
+    All 19 training runs across <strong>5 controlled experiments</strong> were executed on an NVIDIA L4 GPU (22 GB VRAM, <code>bfloat16</code> AMP for CNNs) and evaluated strictly on the unseen <strong>Session 3 test set (600 frames)</strong>. Because live webcam usability depends critically on avoiding stray meme pop-ups during normal posture, we introduce <strong>Neutral False-Trigger Rate (Neutral FTR)</strong>—the percentage of <code>Neutral</code> test frames falsely classified as any meme (lower = better)—alongside Accuracy, Macro-F1, Top-2 Accuracy, latency/FPS, and checkpoint footprint.
+  </p>
+
+  <h3>Experiment 1: Primary Paradigm Comparison (Unseen Session 3 Test Set)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th class="num">Test Acc</th>
+        <th class="num">Macro-F1</th>
+        <th class="num">Top-2 Acc</th>
+        <th class="num">Neutral FTR</th>
+        <th class="num">Latency / FPS (L4)</th>
+        <th class="num">Size (MB)</th>
+        <th class="num">Train Time</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="hl">
+        <td><strong>Sol 1: ResNet-50 (V5 Partial)</strong></td>
+        <td class="num good">100.00%</td>
+        <td class="num good">1.0000</td>
+        <td class="num">100.00%</td>
+        <td class="num good">0.00%</td>
+        <td class="num">11.3 ms / 88.5 FPS</td>
+        <td class="num">90.04 MB</td>
+        <td class="num">75.8 s</td>
+      </tr>
+      <tr class="hl">
+        <td><strong>Sol 1: ResNet-18 (V5 Partial)</strong></td>
+        <td class="num good">100.00%</td>
+        <td class="num good">1.0000</td>
+        <td class="num">100.00%</td>
+        <td class="num good">0.00%</td>
+        <td class="num">4.8 ms / 206.6 FPS</td>
+        <td class="num">42.73 MB</td>
+        <td class="num">69.4 s</td>
+      </tr>
+      <tr>
+        <td><strong>Sol 2A: Landmark MLP (default <code>lr=1e-3</code>)</strong></td>
+        <td class="num">89.83%</td>
+        <td class="num">0.8916</td>
+        <td class="num">97.67%</td>
+        <td class="num good">0.00%</td>
+        <td class="num">0.49 ms / 2,045 FPS</td>
+        <td class="num good">0.28 MB</td>
+        <td class="num">3.5 s</td>
+      </tr>
+      <tr>
+        <td><strong>Sol 2A: Landmark MLP (tuned <code>lr=1e-4</code>, Exp 4)</strong></td>
+        <td class="num good">96.83%</td>
+        <td class="num good">0.9679</td>
+        <td class="num">99.83%</td>
+        <td class="num good">0.00%</td>
+        <td class="num">0.52 ms / 1,931 FPS</td>
+        <td class="num good">0.28 MB</td>
+        <td class="num">3.5 s</td>
+      </tr>
+      <tr>
+        <td><strong>Sol 2B: Landmark LSTM (<code>T=8</code>)</strong></td>
+        <td class="num">85.85%</td>
+        <td class="num">0.8186</td>
+        <td class="num">100.00%</td>
+        <td class="num good">0.00%</td>
+        <td class="num">0.42 ms / 2,357 FPS</td>
+        <td class="num">0.97 MB</td>
+        <td class="num">3.7 s</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout" style="margin: 4px 0 5px; padding: 5px 8px; font-size: 7.7pt;">
+    <strong>Why 100.0% Accuracy Is Credible (Not Leakage) &amp; ROC-AUC Note:</strong> Strict session isolation rules out frame leakage—verified by <code>No Aug</code> dropping to <strong>85.50%</strong> and <code>V4_scratch</code> hitting <strong>84.00% Neutral FTR</strong> on the exact same Session 3 frames. ResNet-50/18 V5 reaches 100.0% because (1) each of the 8 poses has a distinct macroscopic hand-and-face silhouette, (2) all sessions come from one controlled participant rather than noisy multi-user crowds (Section 6), and (3) ImageNet priors + webcam augmentations bridge Session 3's angle/lighting shift (confirmed by Grad-CAM, Fig. 5). Across all 600 test frames, ResNet-50 V5 achieves <strong>Macro OvR ROC-AUC = 1.0000</strong> (minimum top-1 confidence <strong>89.70%</strong>, minimum Top-1–Top-2 margin <strong>0.8664</strong>, 100% coverage up to threshold 0.85). Because a 1.0000 ROC curve degenerates into a flat right-angle step at <code>(0,1)</code>, we report ROC-AUC and margins numerically and dedicate visual space to more diagnostic Confusion Matrices and Grad-CAM plots.
+  </div>
+
+  <figure style="margin: 4px 0 5px;">
+    <img src="results/figures/confusion_matrices.png" alt="8x8 confusion matrices for ResNet-50, Landmark MLP, and Landmark LSTM" style="max-height: 2.05in; width: auto; margin: 0 auto;" />
+    <figcaption><strong>Figure 3 — Held-Out Session 3 Confusion Matrices:</strong> ResNet-50 V5 achieves 600/600 exact predictions. Landmark MLP (<code>lr=1e-3</code>) achieves 1.00 F1 on 4 poses but confuses <em>Jeremy Clarkson</em> (24→Shocked Guy, 9→Neutral) and <em>Angry Bird Ear</em> (15→Neutral, 13→Roll Safe) due to hand-behind-ear occlusion. Landmark LSTM (<code>T=8</code>) lifts <em>Clarkson</em> F1 to 0.8943 but amplifies sustained occlusion on <em>Angry Bird Ear</em> (46/68→Roll Safe).</figcaption>
+  </figure>
+
+  <figure style="margin: 4px 0 5px;">
+    <img src="results/figures/a100_ablation_dashboard.png" alt="4-panel ablation and sensitivity dashboard" style="max-height: 2.55in; width: auto; margin: 0 auto;" />
+    <figcaption><strong>Figure 4 — Systematic Ablation Dashboard (Experiments 1–4):</strong> Visualizes (A) paradigm accuracy vs. speed, (B) the catastrophic 84% Neutral FTR of training ResNet-50 from scratch (<code>V4</code>) vs. partial fine-tuning (<code>V5</code>), (C) the +14.5 pp cross-session gain from webcam augmentations, and (D) the +7.0 pp Landmark MLP boost from lowering learning rate to <code>1e-4</code>.</figcaption>
+  </figure>
+
+  <div class="sheet-footer">
+    <span>MGSC 673 Individual Deep Learning Project · Meme Mirror</span>
+    <span>Page 3 of 6</span>
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- PAGE 4: SECTION 4 (ABLATION TABLES, INTERPRETATION & XAI)              -->
+<!-- ====================================================================== -->
+<section class="sheet">
+  <div class="sheet-running">
+    <span>MGSC 673 FINAL REPORT · MEME MIRROR</span>
+    <span>SECTION 4 · ABLATIONS &amp; EXPLAINABLE AI (2/2)</span>
+  </div>
+
+  <h3>Controlled Ablations &amp; Sensitivity Studies (Experiments 2–5)</h3>
+  <div class="cols-2">
+    <div>
+      <table>
+        <thead>
+          <tr><th>Exp 2: Transfer Mode (ResNet-50)</th><th class="num">Acc</th><th class="num">F1</th><th class="num">Neut. FTR</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>V4_scratch</code> (random weights)</td><td class="num">89.17%</td><td class="num">0.8666</td><td class="num bad">84.00%</td></tr>
+          <tr><td><code>V2_frozen</code> (head only)</td><td class="num">85.83%</td><td class="num">0.8469</td><td class="num">1.33%</td></tr>
+          <tr class="hl"><td><strong><code>V5_partial</code> (L3–L4 + fc)</strong></td><td class="num good">100.00%</td><td class="num good">1.0000</td><td class="num good">0.00%</td></tr>
+          <tr><td><code>V3_full</code> (all layers)</td><td class="num good">100.00%</td><td class="num good">1.0000</td><td class="num good">0.00%</td></tr>
+        </tbody>
+      </table>
+
+      <table>
+        <thead>
+          <tr><th>Exp 3: Webcam Augs (ResNet-50 V5)</th><th class="num">Acc</th><th class="num">F1</th><th class="num">Δ Acc</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>No Aug</code> (clean resize only)</td><td class="num bad">85.50%</td><td class="num">0.8185</td><td class="num bad">−14.5 pp</td></tr>
+          <tr><td><code>Photo Only</code> (jitter + blur)</td><td class="num good">100.00%</td><td class="num good">1.0000</td><td class="num good">+14.5 pp</td></tr>
+          <tr><td><code>Geo Only</code> (flip + affine + erase)</td><td class="num good">100.00%</td><td class="num good">1.0000</td><td class="num good">+14.5 pp</td></tr>
+          <tr class="hl"><td><strong><code>Full Webcam Aug</code></strong></td><td class="num good">100.00%</td><td class="num good">1.0000</td><td class="num good">+14.5 pp</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <table>
+        <thead>
+          <tr><th>Exp 4: Hyperparams (Sol 2)</th><th class="num">Acc</th><th class="num">F1</th><th class="num">Top-2</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td><strong>MLP <code>lr=1e-4</code> (best Sol 2)</strong></td><td class="num good">96.83%</td><td class="num good">0.9679</td><td class="num">99.83%</td></tr>
+          <tr><td>MLP <code>lr=1e-3</code> (baseline)</td><td class="num">89.83%</td><td class="num">0.8916</td><td class="num">97.67%</td></tr>
+          <tr><td>MLP <code>lr=1e-2</code> (overshoot)</td><td class="num bad">71.17%</td><td class="num">0.6586</td><td class="num">94.83%</td></tr>
+          <tr><td>LSTM <code>T=4</code> frames (best seq)</td><td class="num good">88.37%</td><td class="num">0.8610</td><td class="num">97.22%</td></tr>
+          <tr><td>LSTM <code>T=8</code> frames</td><td class="num">85.85%</td><td class="num">0.8186</td><td class="num">100.00%</td></tr>
+          <tr><td>LSTM <code>T=12</code> frames</td><td class="num">85.94%</td><td class="num">0.8245</td><td class="num">98.83%</td></tr>
+        </tbody>
+      </table>
+
+      <table>
+        <thead>
+          <tr><th>Exp 5: 3-Seed Stability (42, 123, 2026)</th><th class="num">Acc (μ ± σ)</th><th class="num">FTR (μ ± σ)</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hl"><td><strong>ResNet-50 (V5 Partial)</strong></td><td class="num good">100.00 ± 0.00%</td><td class="num good">0.00 ± 0.00%</td></tr>
+          <tr><td>Landmark MLP (<code>lr=1e-3</code>)</td><td class="num">84.11 ± 4.07%</td><td class="num good">0.00 ± 0.00%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3>What Worked, What Failed &amp; What We Learned</h3>
+  <ul>
+    <li><strong>Why Pretraining + Partial Unfreezing Are Essential (Exp 2):</strong> Training ResNet-50 from scratch (<code>V4_scratch</code>) suffered a <strong>catastrophic 84.00% Neutral FTR</strong>—4 out of 5 relaxed frames misfired a meme—proving 960 training frames cannot build reliable negative-class boundaries from random weights. Freezing the entire backbone (<code>V2_frozen</code>) fixed Neutral FTR (1.33%) but underfit complex gestures (85.83%). Unfreezing <code>layer3–layer4</code> (<code>V5_partial</code>) matched full fine-tuning (<code>V3_full</code>) at <strong>100.00% Acc / 0.00% FTR</strong> while keeping low-level edge/color filters frozen for domain stability.</li>
+    <li><strong>Augmentation Closes the Cross-Session Gap by +14.5 pp (Exp 3):</strong> Even with ImageNet transfer learning, disabling online webcam augmentations (<code>No Aug</code>) dropped unseen-session accuracy from <strong>100.00% to 85.50%</strong> (Macro-F1 0.8185), confirming that Session 3 contains genuine lighting/pose shift that augmentation successfully bridges.</li>
+    <li><strong>Hyperparameter Tuning Unlocks Lightweight Landmarks (Exp 4):</strong> Lowering <code>LandmarkMLP</code>'s learning rate from <code>1e-3</code> to <strong><code>1e-4</code> lifted test accuracy by +7.00 pp to 96.83% (0.9679 F1, 99.83% Top-2)</strong> in just 0.28 MB, while <code>1e-2</code> diverged (71.17%). Shrinking LSTM window length from <code>T=8</code> to <strong><code>T=4</code></strong> improved accuracy to <code>88.37%</code> by limiting occlusion bleed across consecutive frames.</li>
+    <li><strong>ResNet-18 Efficiency &amp; Seed Stability (Exp 1 &amp; 5):</strong> <code>ResNet-18 V5</code> matched <code>ResNet-50 V5</code> at 100.00% Acc with half the footprint (42.73 MB) and 2.3× higher throughput (206.6 FPS). Across 3 random seeds, <code>ResNet-50 V5</code> maintained <strong>100.00 ± 0.00%</strong> stability, whereas un-tuned MLP (<code>1e-3</code>) exhibited ±4.07% variance—justifying deploying <code>ResNet-50 V5</code> in our live app.</li>
+  </ul>
+
+  <h3>Explainable AI Audit (MGSC 673 Lecture 11)</h3>
+  <div class="cols-2-wide">
+    <figure style="margin:0; overflow:hidden;">
+      <img src="results/figures/gradcam_explainability.png" alt="Grad-CAM heatmaps across all 8 poses" style="max-width: 100%; max-height: 2.0in; width: auto; height: auto; object-fit: contain; margin: 0 auto;" />
+      <figcaption><strong>Figure 5 — Solution 1 Grad-CAM:</strong> Confirms ResNet-50 V5 attends strictly to the user's hands and facial expression across all 8 poses—not background furniture—validating that 100% accuracy is not driven by shortcut memorization.</figcaption>
+    </figure>
+    <figure style="margin:0; overflow:hidden;">
+      <img src="results/figures/landmark_feature_importance.png" alt="Top-15 permutation feature importance for Landmark MLP" style="max-width: 100%; max-height: 2.0in; width: auto; height: auto; object-fit: contain; margin: 0 auto;" />
+      <figcaption><strong>Figure 6 — Solution 2 Feature Importance:</strong> Top permutation drops are physically meaningful: <code>face_width_norm</code> (+6.33%), <code>face_height_norm</code> (+5.57%), <code>hand0_wrist_dz</code> (+4.63%, forward palm depth for <em>Eminem</em>), <code>hand0_present</code> (+3.90%), and <code>hand0_index_point_ratio</code> (+3.57%).</figcaption>
+    </figure>
+  </div>
+
+  <div class="sheet-footer">
+    <span>MGSC 673 Individual Deep Learning Project · Meme Mirror</span>
+    <span>Page 4 of 6</span>
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- PAGE 5: SECTION 5 (USING THE MODEL) & SECTION 6 (LIMITATIONS)          -->
+<!-- ====================================================================== -->
+<section class="sheet">
+  <div class="sheet-running">
+    <span>MGSC 673 FINAL REPORT · MEME MIRROR</span>
+    <span>SECTION 5 · USING THE MODEL &amp; SECTION 6 · LIMITATIONS</span>
+  </div>
+
+  <h2>5. Using the Trained Model</h2>
+  <p>
+    Beyond static test-set evaluation, we deployed our trained <strong>ResNet-50 V5</strong> checkpoint into a complete real-time split-screen application designed for zero-friction interactive use, accompanied by reproducible offline test verification:
+  </p>
+
+  <figure>
+    <img src="results/figures/meme_mirror_resnet50_strip.png" alt="8/8 live ResNet-50 V5 split-screen showcase on unseen Session 3 frames" style="max-height: 1.9in; width: auto; margin: 0 auto;" />
+    <figcaption><strong>Figure 7 — Live ResNet-50 V5 Split-Screen Verification (8/8 Exact Matches):</strong> Executed inside <code>MGSC673_Meme_Driven_IDE.ipynb</code> on strictly unseen Session 3 frames (Apple Silicon MPS, 84.3 frames/s batch throughput, 94.81% mean top-1 confidence across all 600 test frames). Top row: unseen webcam input; bottom row: auto-trimmed matched meme output.</figcaption>
+  </figure>
+
+  <div class="cols-2">
+    <div class="card">
+      <h3>Interactive Cover Flow &amp; Live Webcam App</h3>
+      <p>
+        Built in <code>src/demo_web_app.py</code> (local Python + Apple MPS/CUDA) and deployed live as a <strong>100% client-side ONNX Static Space</strong> (<code>hf_space/index.html</code> via <code>onnxruntime-web</code> WebGPU/WASM):
+      </p>
+      <ul>
+        <li><strong>Live Public Demo (24/7, zero install):</strong> Direct app at <a href="https://rl-ma-meme-mirror.hf.space" style="color:var(--teal);font-weight:600;">rl-ma-meme-mirror.hf.space</a> · Space card at <a href="https://huggingface.co/spaces/rl-ma/meme-mirror" style="color:var(--teal);">huggingface.co/spaces/rl-ma/meme-mirror</a>.</li>
+        <li><strong>One-Page iPod Cover Flow Welcome Screen:</strong> Displays all 7 target memes completely uncropped in a 3D perspective carousel with 5-second auto-shuffle, click/arrow/pill controls, and a single <code>Start live camera</code> CTA.</li>
+        <li><strong>Live Split-Screen Mirror:</strong> Pairs mirrored WebRTC webcam video with the auto-matched meme, live 8-class probability bars, real-time <code>FPS/ms</code> telemetry, a 7-meme session checklist, and sliders for <strong>confidence threshold (0.30–0.90)</strong> and <strong>temporal majority-vote smoothing (1–8 frames)</strong>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What Live Deployment Taught Us</h3>
+      <ul>
+        <li><strong>Temporal Smoothing Eliminates Flicker:</strong> Single-frame argmax can briefly wobble during hand transitions (raising a hand from neutral into <em>Roll Safe</em>). Adding a 4-frame majority-vote buffer plus a <code>0.55</code> confidence gate makes transitions feel crisp and intentional.</li>
+        <li><strong>Pixel vs. Landmark Complementarity:</strong> Contrasting Figure 7 (ResNet-50, 8/8 matches) against our offline Landmark MLP video replay (<code>demo/meme_mirror_test_demo.mp4</code>, 82.3% smoothed across 96 transition frames) confirmed that end-to-end pixels handle rapid partial occlusion far more smoothly in real time.</li>
+        <li><strong>Client-Side ONNX Portability:</strong> Exporting ResNet-50 V5 to single-file <code>model.onnx</code> enables zero-install browser execution on Static Hugging Face Spaces while keeping every webcam frame strictly on the visitor's own device.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>6. Limitations</h2>
+  <p>
+    Despite achieving 100.00% unseen-session accuracy on our benchmark, four concrete limitations bound real-world generalization and motivate future work:
+  </p>
+  <ol>
+    <li><strong>Single-Participant Generalization:</strong> All 1,744 frames were captured by one user across three lighting/angle sessions. While Grad-CAM confirms attention stays on the hands and face, pixel-based ResNet-50 can still absorb person-specific cues (glasses, beanie, skin tone, clothing). Collecting multi-user training sessions—or combining ResNet-50 with our background-invariant tuned <code>LandmarkMLP</code> (96.83% at <code>lr=1e-4</code>) in a two-stage ensemble—would substantially improve unseen-person robustness.</li>
+    <li><strong>Hand-Over-Face Occlusion in Landmark Trackers:</strong> When hands hide behind the ear (<em>Angry Bird Ear</em>) or cover the cheeks (<em>Shocked Black Guy</em>), MediaPipe occasionally drops hand coordinates, causing the MLP/LSTM errors observed in Figure 3. Multimodal fusion (concatenating CNN embeddings with normalized landmark vectors) would unite pixel occlusion robustness with geometric background invariance.</li>
+    <li><strong>Closed 7-Meme Vocabulary:</strong> Adding a new meme currently requires recording ~18 seconds of new pose frames and fine-tuning the classification head. Exploring few-shot metric learning or CLIP-style multimodal embeddings would enable zero-shot or 1-shot meme additions.</li>
+    <li><strong>Static-Frame Classification &amp; Single-Person Assumption:</strong> Our deployed CNN classifies individual frames with majority-vote post-processing rather than modeling onset/offset velocity explicitly, and assumes one centered webcam user. Supporting multi-person group video would require adding a lightweight person detector (such as YOLO) upstream of our pose classifier.</li>
+  </ol>
+
+  <div class="sheet-footer">
+    <span>MGSC 673 Individual Deep Learning Project · Meme Mirror</span>
+    <span>Page 5 of 6</span>
+  </div>
+</section>
+
+<!-- ====================================================================== -->
+<!-- PAGE 6: SECTION 7 (ETHICS), CONCLUSION & REPRODUCIBILITY               -->
+<!-- ====================================================================== -->
+<section class="sheet">
+  <div class="sheet-running">
+    <span>MGSC 673 FINAL REPORT · MEME MIRROR</span>
+    <span>SECTION 7 · ETHICAL CONSIDERATIONS &amp; REPRODUCIBILITY</span>
+  </div>
+
+  <h2>7. Ethical Considerations (MGSC 673 Lecture 11)</h2>
+  <p>
+    Deploying computer vision systems that continuously observe human faces and gestures raises concrete privacy, fairness, safety, and intellectual property responsibilities:
+  </p>
+
+  <div class="cols-2">
+    <div class="card">
+      <h3>1. Continuous Webcam &amp; Bystander Privacy</h3>
+      <p>
+        Always-on laptop cameras risk capturing bystanders, home environments, or sensitive work documents. <strong>Mitigation:</strong> Both our local server (<code>127.0.0.1</code>) and our client-side ONNX web deployment run <strong>100% on-device inside the user's browser</strong>—no video frames or facial biometric vectors are ever uploaded to external APIs or written to disk. The interface displays a persistent live camera status badge, provides one-click pause, and immediately releases the hardware media stream when returning to the welcome screen.
+      </p>
+    </div>
+    <div class="card">
+      <h3>2. Demographic, Lighting &amp; Accessibility Fairness</h3>
+      <p>
+        Both ImageNet-pretrained CNNs and off-the-shelf MediaPipe facial/hand landmark models can exhibit disparate error rates across darker skin tones, dim room lighting, eyewear, facial hair, and users with motor disabilities or limb differences. Any broader release beyond this individual prototype must audit per-subgroup accuracy across diverse participants and allow users to remap or customize poses suited to their physical mobility.
+      </p>
+    </div>
+    <div class="card">
+      <h3>3. Misclassification Safety &amp; UX Guardrails</h3>
+      <p>
+        In our original proposal, misclassified expressions could have triggered unintended OS or IDE keyboard macros. We intentionally retired automatic OS hotkeys so the deployed application is strictly read-only, and added three defensive layers against jittery false triggers: explicit <code>Neutral</code> class training (achieving <strong>0.00% Neutral FTR</strong>), a user-adjustable confidence threshold, and multi-frame temporal majority-vote smoothing.
+      </p>
+    </div>
+    <div class="card">
+      <h3>4. Meme Copyright &amp; Personal Likeness</h3>
+      <p>
+        Popular internet memes incorporate copyrighted television/music stills and identifiable real individuals (e.g., Kayode Ewumi, Jeremy Clarkson, Eminem). Their inclusion in <code>Memes/</code> is strictly non-commercial for academic coursework, evaluation, and local demonstration. Any commercial redistribution would require licensed imagery, open-source illustrations, or user-supplied artwork.
+      </p>
+    </div>
+  </div>
+
+  <h2>Conclusion &amp; Reproducibility Summary</h2>
+  <p>
+    Through 19 controlled GPU experiments on a leak-free 1,744-frame multi-session webcam dataset, this project demonstrates that thoughtful experimental methodology matters far more than architectural complexity alone. Unfreezing the upper residual blocks of pretrained ResNet-50 or ResNet-18 (<code>V5_partial</code>) with online webcam augmentations elevated unseen-session accuracy from 85.50% (no augmentation) and eliminated the 84.00% false-trigger disaster of training from scratch—achieving <strong>100.00 ± 0.00% accuracy and 0.00% Neutral FTR</strong> verified via Grad-CAM saliency. Simultaneously, tuning our 104-dim geometric <code>LandmarkMLP</code> to <code>lr=1e-4</code> reached <strong>96.83% accuracy in just 0.28 MB</strong>, highlighting a compelling ultra-lightweight alternative when background invariance and minimal footprint are prioritized.
+  </p>
+
+  <div class="callout" style="margin-top: 10px;">
+    <strong>Data, Code &amp; Live Demo Access (Reproducibility):</strong>
+    <ul style="margin: 4px 0 0; padding-left: 16px;">
+      <li><strong>Submitted Notebook:</strong> <code>MGSC673_Meme_Driven_IDE.ipynb</code> contains all executed outputs, tables, and 12 inline figures; if opened standalone (locally or in Colab), Cell 2 automatically clones supporting modules from <a href="https://github.com/rl-ma/MGSC673-Project" style="color:var(--teal);">github.com/rl-ma/MGSC673-Project</a>.</li>
+      <li><strong>Dataset (1,744 Webcam Frames):</strong> Provided via <code>poses.zip</code> (with zero-leakage <code>manifest.csv</code>) and reproducible from any webcam in ~2 minutes via <code>src/collect_poses_web.py</code>.</li>
+      <li><strong>Live 24/7 Interactive Web App (Zero Install):</strong> Try the trained ResNet-50 V5 Cover Flow webcam app directly in Chrome/Safari at <a href="https://rl-ma-meme-mirror.hf.space" style="color:var(--teal);font-weight:600;">https://rl-ma-meme-mirror.hf.space</a> (<a href="https://huggingface.co/spaces/rl-ma/meme-mirror" style="color:var(--teal);">Hugging Face Space</a>).</li>
+    </ul>
+  </div>
+
+  <h3>References</h3>
+  <ul style="font-size: 8.2pt; color: var(--muted); line-height: 1.4;">
+    <li>He, K., Zhang, X., Ren, S., &amp; Sun, J. (2016). <em>Deep Residual Learning for Image Recognition</em>. CVPR.</li>
+    <li>Hochreiter, S., &amp; Schmidhuber, J. (1997). <em>Long Short-Term Memory</em>. Neural Computation, 9(8), 1735–1780.</li>
+    <li>Selvaraju, R. R., et al. (2017). <em>Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization</em>. ICCV.</li>
+    <li>Lugaresi, C., et al. (2019). <em>MediaPipe: A Framework for Building Perception Pipelines</em> (FaceLandmarker &amp; HandLandmarker Tasks).</li>
+    <li>Borwankar, S. (2026). <em>MGSC 673: Introduction to AI &amp; Deep Learning Lecture Notes &amp; Labs</em> (<code>Feedforward_version4.ipynb</code>, <code>Transfer_Learning2.ipynb</code>), McGill Desautels.</li>
+  </ul>
+
+  <div class="sheet-footer">
+    <span>MGSC 673 Individual Deep Learning Project · Meme Mirror</span>
+    <span>Page 6 of 6</span>
+  </div>
+</section>
+
+</body>
+</html>
